@@ -1,6 +1,8 @@
 package com.example.demo.controller;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -9,10 +11,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.demo.model.User;
+import com.example.demo.service.EmailService;
 import com.example.demo.service.UserService;
+
+
 import org.springframework.web.bind.annotation.RequestBody;
 
 
@@ -22,6 +28,8 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+    @Autowired
+    private EmailService emailService;
 
     @GetMapping("/id/{id}")
     public ResponseEntity<User> getUserById(@PathVariable Long id) {
@@ -60,16 +68,39 @@ public class UserController {
         return ResponseEntity.ok(updatedUser);
     }
 
-    @GetMapping("/cin-email/{cin}/{email}")
-    public ResponseEntity<User> findByCinAndEmail(@PathVariable int cin, @PathVariable String email) {
-    User user = userService.findByCinAndEmail(cin, email);
+    @GetMapping("/cin-email")
+    public ResponseEntity<User> findByCinAndEmail(@RequestParam int cin,
+                                              @RequestParam String email) {
 
-    if (user == null) {
-        return ResponseEntity.ok(null); // pas d’erreur, mais user absent
-    }
+    User user = userService.findByCinAndEmail(cin, email);
 
     return ResponseEntity.ok(user);
 }
+
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Map<String, Object>> resetPassword(@RequestBody String request) {
+    User user = userService.findUserByEmail(request);
+    //System.out.println("*********************************"+request);
+
+    if (user != null) {
+        //System.out.println(user);
+        emailService.sendPasswordResetEmail(request, user);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("message", "Un email de réinitialisation de mot de passe a été envoyé, Veuillez vérifier votre boîte de réception.");
+        
+        return ResponseEntity.ok(response);
+    }
+
+    Map<String, Object> errorResponse = new HashMap<>();
+    errorResponse.put("success", false);
+    errorResponse.put("message", "Aucun utilisateur trouvé avec cet email.");
+    
+    return ResponseEntity.status(404).body(errorResponse);
+}
+
 
     
 }

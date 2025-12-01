@@ -34,7 +34,7 @@ public class UserService implements UserDetailsService{
     }
 
     public User findUserByEmail(String email) {
-        return userRepository.findByEmail(email).orElseThrow(()->new RuntimeException("User not found"));
+        return userRepository.findByEmail(email).orElse(null);
     }
 
     public User findUserById(Long id) {
